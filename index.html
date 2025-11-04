@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kelhsyen SMP Destek</title>
+
+<!-- Pixel / block font -->
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --accent: #ffd166;
+    --accent-dark: #f5b700;
+    --glass: rgba(255,255,255,0.08);
+    --card: rgba(255,255,255,0.06);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background: linear-gradient(120deg,#071A52 0%, #003E6B 50%, #001220 100%);
+    color:#e9f2ff;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* animated background (subtle moving gradient) */
+  .bg {
+    position:fixed; inset:0; z-index:-2; overflow:hidden;
+  }
+  .bg:before, .bg:after{
+    content:""; position:absolute; inset:-20% -10% -20% -10%;
+    background: radial-gradient(circle at 10% 20%, rgba(255,255,255,0.03), transparent 10%),
+                radial-gradient(circle at 90% 80%, rgba(255,255,255,0.02), transparent 10%);
+    animation: drift 30s linear infinite;
+    filter:blur(30px);
+  }
+  .bg:after{ animation-direction:reverse; opacity:0.6; filter:blur(60px) saturate(1.2); }
+  @keyframes drift{ from{transform:translateY(0) rotate(0deg)} to{transform:translateY(-200px) rotate(360deg)} }
+
+  header{
+    padding:28px 18px;
+    text-align:center;
+    background:linear-gradient(90deg, rgba(0,0,0,0.18), rgba(255,255,255,0.02));
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  header h1{
+    margin:0; font-family: 'Press Start 2P', cursive; letter-spacing:1px;
+    font-size:20px; color:var(--accent);
+    text-shadow:0 0 18px rgba(255,209,102,0.14);
+  }
+  header p{ margin:6px 0 0 0; color:#d8e9ff; opacity:0.9; font-size:13px; }
+
+  .container{ max-width:1100px; margin:22px auto; padding:20px; display:grid; gap:20px;
+    grid-template-columns: 1fr 420px; align-items:start;
+  }
+  /* responsive */
+  @media (max-width:980px){ .container{ grid-template-columns: 1fr; padding:12px; } iframe{height:640px} }
+
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:12px; padding:18px; box-shadow: 0 6px 22px rgba(0,0,0,0.45);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  /* Announcements */
+  .announcements h2{ font-size:16px; margin:0 0 12px 0; color:#fff; }
+  .ann-list{ display:flex; flex-direction:column; gap:10px; }
+  .ann{ background:linear-gradient(90deg, rgba(9,132,227,0.18), rgba(116,185,255,0.06));
+       padding:12px; border-radius:8px; color:#fff; font-weight:600; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12);
+       transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .ann:hover{ transform:translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.5); }
+
+  /* Form block */
+  .form-wrap h2{ font-size:16px; margin:0 0 12px 0; color:var(--accent); text-shadow:0 0 6px rgba(255,209,102,0.08) }
+  iframe.form-embed{ width:100%; height:700px; border-radius:10px; border:0; overflow:hidden; box-shadow: 0 6px 30px rgba(0,0,0,0.45); transition: transform .25s ease;}
+  iframe.form-embed:hover{ transform: translateY(-6px) scale(1.005); }
+
+  .form-actions{ margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn{
+    background: linear-gradient(180deg,var(--accent),var(--accent-dark));
+    color:#111; font-weight:700; padding:10px 14px; border-radius:8px; border:0;
+    cursor:pointer; box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s;
+  }
+  .btn:hover{ transform: translateY(-4px) scale(1.02); filter:brightness(1.03) drop-shadow(0 6px 16px rgba(0,0,0,0.4)); }
+  .ghost{ background:transparent; border:1px solid rgba(255,255,255,0.06); color:#fff; }
+
+  /* Right column: wheel & info */
+  .right-col{ display:flex; flex-direction:column; gap:16px; }
+  .wheel-card{ padding:18px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+
+  /* wheel visuals */
+  .wheel-wrap{ width:320px; height:320px; position:relative; }
+  .wheel{
+    width:100%; height:100%; border-radius:50%; overflow:hidden; position:relative;
+    transform: rotate(0deg); transition: transform 4s cubic-bezier(.12,.9,.2,1);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  /* slices drawn by conic-gradient */
+  .wheel-inner{ width:100%; height:100%; border-radius:50%;
+    background: conic-gradient(
+      #b57bff 0deg 60deg,
+      #ffd166 60deg 120deg,
+      #74b9ff 120deg 180deg,
+      #8ef6b1 180deg 240deg,
+      #ffb86b 240deg 300deg,
+      #d7d7d7 300deg 360deg
+    );
+    display:flex; align-items:center; justify-content:center;
+    position:absolute; inset:0;
+  }
+  .wheel-center{
+    width:34%; height:34%; border-radius:50%; background:rgba(0,0,0,0.45);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;
+    border:2px solid rgba(255,255,255,0.06);
+  }
+  .pointer{ position:absolute; top:-8px; left:50%; transform:translateX(-50%); width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:18px solid #ffd166; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); }
+
+  .spin-btn{ padding:10px 14px; border-radius:8px; border:0; font-weight:800; cursor:pointer; background:#ffd166; color:#112; box-shadow:0 8px 20px rgba(0,0,0,0.35); transition:transform .2s; }
+  .spin-btn:hover{ transform:translateY(-4px) scale(1.02); }
+
+  .username-row{ display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .username-row input{ padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#fff; min-width:150px; }
+  .small{ font-size:12px; opacity:0.9; }
+
+  .result-box{ margin-top:10px; padding:10px; background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); border-radius:8px; text-align:center; font-weight:700; }
+
+  /* modal */
+  .modal{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:9999; background:rgba(1,2,3,0.6); opacity:0; pointer-events:none; transition:opacity .18s; }
+  .modal.show{ opacity:1; pointer-events:auto; }
+  .modal .box{ background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); padding:20px; border-radius:12px; width:320px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+  .modal .box h3{ margin:0 0 8px 0; color:var(--accent); }
+  .modal .box p{ margin:0 0 14px 0; }
+
+  /* thank you overlay */
+  .thanks{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:9998; background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.75)); color:#fff; font-weight:700; font-size:18px; text-align:center; padding:20px; visibility:hidden; opacity:0; transition:opacity .3s, visibility .3s;}
+  .thanks.show{ visibility:visible; opacity:1; }
+
+  footer{ text-align:center; color:rgba(255,255,255,0.7); margin:28px 0 50px 0; font-size:13px; }
+  .muted{ opacity:0.8; font-size:12px; color:#d6e9ff; }
+
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+
+<header>
+  <h1>Kelhsyen SMP Destek Sistemi</h1>
+  <p class="muted">Şikayet, öneri veya yardım taleplerinizi buradan iletebilirsiniz. (Oyuncu kayıt talepleri burada alınmaz)</p>
+</header>
+
+<div class="container">
+  <!-- left: form + announcements -->
+  <div class="card">
+    <div class="announcements">
+      <h2>Sunucu Duyuruları</h2>
+      <div class="ann-list">
+        <div class="ann">3 Kasım: Yeni etkinlik başladı!</div>
+        <div class="ann">5 Kasım: Sunucu bakımı yapılacak.</div>
+        <div class="ann">10 Kasım: Yeni eklenti güncellemesi uygulanacak.</div>
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+
+    <div class="form-wrap">
+      <h2>Destek / Şikayet Formu</h2>
+
+      <!-- Google Form iframe - burada kendi formun gömülü -->
+      <iframe class="form-embed" src="https://docs.google.com/forms/d/e/1FAIpQLSfiaxLyZf1zl2HkwAsfkfzkNuv5ZR51Dgy5bYXWmAmGUimRdQ/viewform?embedded=true" frameborder="0">Yükleniyor…</iframe>
+
+      <div class="form-actions">
+        <!-- Because we can't detect cross-origin iframe submits, we give a confirm button -->
+        <button class="btn" id="confirm-submit">Formu Gönderdiğimi Onayla</button>
+        <button class="btn ghost" id="open-form" onclick="window.open('https://docs.google.com/forms/d/e/1FAIpQLSfiaxLyZf1zl2HkwAsfkfzkNuv5ZR51Dgy5bYXWmAmGUimRdQ/viewform','_blank')">Formu Yeni Sekmede Aç</button>
+        <div class="muted" style="margin-left:auto">Admin notu: Yanıtlar Google Forms'a düşer.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- right: wheel -->
+  <aside class="right-col">
+    <div class="card wheel-card">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;color:var(--accent)">Şans Çarkı</h2>
+        <div class="small muted">2 gün bekleme süresi</div>
+      </div>
+
+      <div class="wheel-wrap">
+        <div class="pointer" title="pointer"></div>
+        <div class="wheel" id="wheel">
+          <div class="wheel-inner"></div>
+        </div>
+        <div class="wheel-center">Çevir</div>
+      </div>
+
+      <div class="username-row">
+        <input id="username" placeholder="Minecraft kullanıcı adın" />
+        <button id="spin" class="spin-btn">Çevir!</button>
+      </div>
+
+      <div class="result-box" id="result">Henüz çevrilmedi.</div>
+      <div style="font-size:12px;margin-top:8px;color:#dff8ea;">Ödüller: Antik Kalıntı x6 (ÇOK NADA), Elmas x16, Demir x32, Gap x8, Biftek x32, Special (Rol)</div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0;color:var(--accent)">Nasıl çalışır?</h2>
+      <p class="muted" style="margin-top:8px;font-size:13px">
+        1) Formu doldur ve gönder.<br>
+        2) Formu Gönderdiğimi Onayla butonuna bas.<br>
+        3) Minecraft kullanıcı adını gir, çarkı çevir.<br>
+        4) Kazanırsan "Ödülü Talep Et" ile talep mesajını kopyala; adminler ödülü kontrol edip verecek.
+      </p>
+    </div>
+  </aside>
+</div>
+
+<!-- thank-you overlay -->
+<div class="thanks" id="thanks">
+  <div style="max-width:720px;">
+    <h2 style="margin:0 0 12px 0;color:var(--accent)">🎉 Teşekkürler!</h2>
+    <p style="margin:0 0 12px 0;font-size:15px">Talebiniz alındı. Adminler en kısa sürede inceleyip dönüş yapacak.</p>
+    <button class="btn" onclick="document.getElementById('thanks').classList.remove('show')">Kapat</button>
+  </div>
+</div>
+
+<!-- result modal -->
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modal-title">Tebrikler!</h3>
+    <p id="modal-text">Ödülünüz: ...</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+      <button class="btn" id="claim-btn">Ödülü Talep Et</button>
+      <button class="btn ghost" id="close-modal">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<footer>© 2025 Kelhsyen SMP • Tasarım by Yusuf</footer>
+
+<script>
+/* ---------- Form confirm (can't detect iframe submit cross-origin) ---------- */
+document.getElementById('confirm-submit').addEventListener('click', ()=> {
+  // show thank you overlay
+  const t = document.getElementById('thanks');
+  t.classList.add('show');
+  // scroll to top a bit
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+/* ---------- Wheel logic ---------- */
+/*
+Prizes (6 slices) and weights (we make Antique Debris/Antik Kalıntı very rare):
+We'll use weighted random:
+- Antik Kalıntı x6  -> weight 4   (lowest)
+- Elmas x16         -> weight 18
+- Demir x32         -> weight 30
+- Gap (Golden Apple) x8 -> weight 12
+- Biftek x32        -> weight 20
+- Özel Rol (Special) -> weight 16
+
+You can tweak weights to adjust probabilities.
+*/
+
+const prizes = [
+  {id: 'antik', label: 'Antik Kalıntı x6', claim: 'Antik Kalıntı x6', weight:4},
+  {id: 'elmas', label: 'Elmas x16', claim: 'Elmas x16', weight:18},
+  {id: 'demir', label: 'Demir x32', claim: 'Demir x32', weight:30},
+  {id: 'gap', label: 'Golden Apple x8', claim: 'Golden Apple x8', weight:12},
+  {id: 'biftek', label: 'Biftek x32', claim: 'Biftek x32', weight:20},
+  {id: 'ozel', label: 'Özel Rol', claim: 'Özel Rol', weight:16},
+];
+
+const wheel = document.getElementById('wheel');
+const spinBtn = document.getElementById('spin');
+const resultBox = document.getElementById('result');
+const usernameInput = document.getElementById('username');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modal-title');
+const modalText = document.getElementById('modal-text');
+const claimBtn = document.getElementById('claim-btn');
+const closeModal = document.getElementById('close-modal');
+
+let isSpinning = false;
+
+function weightedPick(){
+  const total = prizes.reduce((s,p)=>s+p.weight,0);
+  const rnd = Math.random()*total;
+  let cum=0;
+  for(let p of prizes){
+    cum += p.weight;
+    if(rnd <= cum) return p;
+  }
+  return prizes[prizes.length-1];
+}
+
+// compute rotation to land on chosen slice (6 slices -> each 60deg). We'll spin many rotations + offset.
+function computeRotation(index){
+  // index 0..5 -> center angle for that slice
+  const sliceAngle = 360/prizes.length; //60
+  // We want pointer at top (0deg) to land at slice's middle angle.
+  const sliceMiddle = index*sliceAngle + sliceAngle/2;
+  // rotation needed = 360*fullSpins - sliceMiddle + small random offset within slice to feel natural
+  const fullSpins = 6 + Math.floor(Math.random()*3); //6-8 full spins
+  const randomOffset = (Math.random()* (sliceAngle - 8) ) - (sliceAngle/2 - 4); // avoid edges
+  const rotation = fullSpins*360 - (sliceMiddle + randomOffset);
+  return rotation;
+}
+
+function canSpin(username){
+  if(!username) return {ok:false, msg:'Lütfen Minecraft kullanıcı adınızı girin.'};
+  const key = 'wheel_last_' + username.toLowerCase();
+  const last = localStorage.getItem(key);
+  if(!last) return {ok:true};
+  const lastTs = parseInt(last,10);
+  const now = Date.now();
+  const diff = now - lastTs;
+  const hours = diff / (1000*60*60);
+  if(hours >= 48) return {ok:true};
+  const remain = 48 - hours;
+  const h = Math.floor(remain);
+  const m = Math.floor((remain - h)*60);
+  return {ok:false, msg: `Çarkı tekrar çevirmek için ${h} saat ${m} dakika bekleyin.`};
+}
+
+spinBtn.addEventListener('click', ()=>{
+  if(isSpinning) return;
+  const username = usernameInput.value.trim();
+  const ok = canSpin(username);
+  if(!ok.ok){ alert(ok.msg); return; }
+  // start spin
+  isSpinning = true;
+  // pick prize
+  const prize = weightedPick();
+  // find index of prize in prizes
+  const index = prizes.findIndex(p=>p.id===prize.id);
+  const rotation = computeRotation(index);
+  // apply transform
+  wheel.style.transition = 'transform 4.8s cubic-bezier(.12,.9,.2,1)';
+  wheel.style.transform = `rotate(${rotation}deg)`;
+  // disable button
+  spinBtn.disabled = true;
+  spinBtn.style.opacity = 0.6;
+
+  // after animation ends, show modal & save cooldown
+  setTimeout(()=>{
+    isSpinning = false;
+    spinBtn.disabled = false;
+    spinBtn.style.opacity = 1;
+    // save last spin
+    const key = 'wheel_last_' + username.toLowerCase();
+    localStorage.setItem(key, Date.now().toString());
+    // show result
+    resultBox.textContent = `Sonuç: ${prize.label}`;
+    // show modal
+    modalTitle.textContent = 'Tebrikler!';
+    modalText.innerHTML = `Kullanıcı: <strong>${escapeHtml(username)}</strong><br>Ödül: <strong>${prize.label}</strong>`;
+    modal.classList.add('show');
+
+    // claim button handler uses prize.claim and username
+    claimBtn.onclick = ()=> {
+      const claimText = `Talep: ${prize.claim} | Kullanıcı: ${username} | Sunucu: Kelhsyen SMP | Tarih: ${new Date().toLocaleString()}`;
+      // copy to clipboard
+      navigator.clipboard.writeText(claimText).then(()=>{
+        alert('Talep mesajı kopyalandı. Adminlere yapıştırın: \n' + claimText);
+      }, ()=> {
+        prompt('Kopyalama başarısız. Lütfen bu metni kopyalayın:', claimText);
+      });
+    };
+
+  }, 5000);
+});
+
+// allow modal close
+closeModal.addEventListener('click', ()=> modal.classList.remove('show'));
+
+// helper escape
+function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, c=>'&#'+c.charCodeAt(0)+';'); }
+
+/* ---------- persist wheel rotation across reloads (nice touch) ---------- */
+(function restoreRotation(){
+  const r = localStorage.getItem('wheel_rotation') || 0;
+  wheel.style.transform = `rotate(${r}deg)`;
+})();
+
+// save rotation when user closes (optional)
+window.addEventListener('beforeunload', ()=>{
+  const cs = wheel.style.transform || '';
+  localStorage.setItem('wheel_rotation', cs.replace(/[^\d\-\.]/g,'') || 0);
+});
+
+/* ---------- small UX: if user clicks "open form" we open new tab (already done) ---------- */
+/* ---------- Optional: show how long left for user (cooldown) ---------- */
+setInterval(()=>{
+  const u = usernameInput.value.trim();
+  if(!u){ document.getElementById('result').textContent = 'Kullanıcı adı girin, çarkı çevirmek için.'; return; }
+  const ok = canSpin(u);
+  if(ok.ok) document.getElementById('result').textContent = 'Çark hazır. Çevir!';
+  else document.getElementById('result').textContent = ok.msg;
+}, 2000);
+
+/* ---------- Thank overlay: already toggled by confirm button; close also on click out ---------- */
+document.getElementById('thanks').addEventListener('click',(e)=> {
+  if(e.target === document.getElementById('thanks')) document.getElementById('thanks').classList.remove('show');
+});
+
+</script>
+</body>
+</html>
